@@ -4,11 +4,15 @@ const {
 const {
     environmentalScripts
 } = require("../../config/config");
+const {
+    UserDAO
+} = require("../data/user-dao");
 
 function BenefitsHandler(db) {
     "use strict";
 
     const benefitsDAO = new BenefitsDAO(db);
+    const userDAO = new UserDAO(db);
 
     this.displayBenefits = (req, res, next) => {
 
@@ -32,23 +36,36 @@ function BenefitsHandler(db) {
             benefitStartDate
         } = req.body;
 
-        benefitsDAO.updateBenefits(userId, benefitStartDate, (error) => {
+        // Authorization check: verify the requesting user is an admin
+        if (!req.session.userId) {
+            return res.redirect("/login");
+        }
 
+        userDAO.getUserById(req.session.userId, (error, user) => {
             if (error) return next(error);
 
-            benefitsDAO.getAllNonAdminUsers((error, users) => {
+            if (!user || !user.isAdmin) {
+                return res.status(403).send("Access denied. Admin privileges required.");
+            }
+
+            benefitsDAO.updateBenefits(userId, benefitStartDate, (error) => {
+
                 if (error) return next(error);
 
-                const data = {
-                    users,
-                    user: {
-                        isAdmin: true
-                    },
-                    updateSuccess: true,
-                    environmentalScripts
-                };
+                benefitsDAO.getAllNonAdminUsers((error, users) => {
+                    if (error) return next(error);
 
-                return res.render("benefits", data);
+                    const data = {
+                        users,
+                        user: {
+                            isAdmin: true
+                        },
+                        updateSuccess: true,
+                        environmentalScripts
+                    };
+
+                    return res.render("benefits", data);
+                });
             });
         });
     };
