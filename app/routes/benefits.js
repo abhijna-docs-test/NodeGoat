@@ -32,6 +32,18 @@ function BenefitsHandler(db) {
             benefitStartDate
         } = req.body;
 
+        // Authorization check: Only allow admins to update benefits
+        if (!req.session || !req.session.isAdmin) {
+            return res.status(403).render("benefits", {
+                error: "Unauthorized: Only administrators can update benefits",
+                users: [],
+                user: {
+                    isAdmin: false
+                },
+                environmentalScripts
+            });
+        }
+
         benefitsDAO.updateBenefits(userId, benefitStartDate, (error) => {
 
             if (error) return next(error);
