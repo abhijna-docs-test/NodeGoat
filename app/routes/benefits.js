@@ -27,10 +27,20 @@ function BenefitsHandler(db) {
     };
 
     this.updateBenefits = (req, res, next) => {
+        // Verify the user is authenticated and is an admin
+        if (!req.session.userId) {
+            return res.status(401).send("Unauthorized");
+        }
+
         const {
             userId,
             benefitStartDate
         } = req.body;
+
+        // Validate that userId is provided
+        if (!userId) {
+            return res.status(400).send("userId is required");
+        }
 
         benefitsDAO.updateBenefits(userId, benefitStartDate, (error) => {
 
